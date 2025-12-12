@@ -1,0 +1,430 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Quotation</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    :root{ --sidebar-width:240px; --sidebar-bg:#000; --sidebar-color:#fff; }
+    body{ background:#f5f7fb; min-height:100vh; font-family:Arial,Helvetica,sans-serif; }
+    .sidebar{ position:fixed; left:0; top:0; bottom:0; width:var(--sidebar-width); background:var(--sidebar-bg); color:var(--sidebar-color); padding:1rem; display:none; overflow:auto; z-index:900; }
+    .logo{ font-weight:700; margin-bottom:1rem; }
+    .main{ margin-left:0; padding:1rem; }
+    @media(min-width:992px){ .sidebar{ display:block } .main{ margin-left:var(--sidebar-width); padding:1.25rem; } }
+    .user-block{ margin-bottom:1rem; padding:.45rem; background:rgba(255,255,255,.03); border-radius:.4rem; display:flex; gap:.6rem; align-items:center; }
+    .avatar{ width:44px;height:44px;border-radius:50%;background:#e9ecef;display:flex;align-items:center;justify-content:center;color:#111;font-weight:700; }
+    .company-header{ text-align:center; border-bottom:2px solid #333; padding-bottom:1rem; margin-bottom:1.5rem; }
+    .company-header h3{ margin:0; font-weight:700; font-size:1.2rem; }
+    .company-header .details{ font-size:.9rem; color:#555; line-height:1.5; }
+    .invoice-meta{ display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:1rem; margin-bottom:1.5rem; }
+    @media(max-width:767px){ .invoice-meta{ grid-template-columns:1fr; } }
+    .bill-section{ margin-bottom:1.5rem; }
+    .bill-section label{ font-weight:700; display:block; margin-bottom:.5rem; }
+    .bill-section div{ font-size:.9rem; line-height:1.5; }
+    #quoteArea{ background:#fff; padding:1.5rem; border:1px solid #ddd; margin-bottom:1.5rem; }
+    .totals-box{ background:#f9f9f9; padding:1rem; border-radius:.5rem; margin-top:1rem; }
+    .totals-box table{ margin-bottom:0; }
+    .card{ margin-bottom:1rem; }
+    .card-body{ padding:1rem; }
+    .table-responsive{ font-size:.85rem; }
+    .table-responsive .form-control-sm{ padding:.25rem; }
+    @media(max-width:576px){
+      .container-fluid{ padding:0; }
+      .main{ padding:.75rem; }
+      .card{ margin-bottom:.75rem; }
+      .table-responsive{ overflow-x:auto; }
+      .btn-group{ flex-wrap:wrap; gap:.25rem; }
+      .d-flex.justify-content-between{ flex-direction:column; gap:.5rem; }
+      .invoice-meta div{ min-width:100%; }
+      h5.card-title{ font-size:1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- mobile offcanvas -->
+  <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileSidebar">
+    <div class="offcanvas-header">
+      <h5 class="offcanvas-title">MyApp</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
+      <div class="d-flex align-items-center mb-3">
+        <div class="avatar me-2">{{ request.session.Firstname|default:"U"|slice:":1"|upper }}{{ request.session.Lastname|default:""|slice:":1"|upper }}</div>
+        <div>
+          <div style="font-weight:600;">{{ request.session.Firstname|default:"User" }} {{ request.session.Lastname|default:"" }}</div>
+          <div class="text-muted small">{{ request.session.Email|default:"-" }}</div>
+        </div>
+      </div>
+      <nav class="nav flex-column">
+        <a class="nav-link" href="{% url 'dashboard' %}">📊 Dashboard</a>
+        <a class="nav-link" href="{% url 'ayushpage' %}">🔎 Ayush</a>
+        <a class="nav-link" href="{% url 'quotation' %}">🧾 Quotation</a>
+        <a class="nav-link" href="{% url 'loginpage' %}">⎋ Logout</a>
+      </nav>
+    </div>
+  </div>
+
+  <!-- desktop sidebar -->
+  <aside class="sidebar">
+    <div class="logo">MyApp</div>
+
+    <div class="user-block">
+      <div class="avatar">{{ request.session.Firstname|default:"U"|slice:":1"|upper }}</div>
+      <div style="min-width:0;">
+        <div style="font-weight:600; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ request.session.Firstname|default:"User" }} {{ request.session.Lastname|default:"" }}</div>
+        <div style="font-size:.85rem; color:rgba(255,255,255,.75); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ request.session.Email|default:"-" }}</div>
+      </div>
+    </div>
+
+    <nav class="nav flex-column">
+      <a class="nav-link mb-1" href="{% url 'dashboard' %}">📊 Dashboard</a>
+      <a class="nav-link mb-1" href="{% url 'ayushpage' %}">🔎 Ayurved</a>
+      <a class="nav-link mb-1" href="{% url 'quotation' %}">🧾 Quotation</a>
+        <a class="nav-link" href="{% url 'additem' %}">➕ Items</a>
+       <a class="nav-link mb-1" href="{% url 'pos' %}">🛒 POS</a>
+      <a class="nav-link mb-1" href="#">⚙️ Settings</a>
+      {% comment %} <a class="nav-link mb-1" href="{% url 'registerpage' %}">➕ Register</a> {% endcomment %}
+      <a class="nav-link" href="{% url 'loginpage' %}">⎋ Logout</a>
+    </nav>
+  </aside>
+
+  <!-- main -->
+  <main class="main">
+    <!-- mobile topbar -->
+    <nav class="navbar navbar-light d-lg-none mb-3 p-0">
+      <div class="container-fluid px-0">
+        <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar">☰</button>
+        <span class="navbar-brand ms-2" style="font-size:.95rem;">Quotation</span>
+        <div class="ms-auto d-flex align-items-center gap-2">
+          <button id="downloadPdf" class="btn btn-primary btn-sm">📥 PDF</button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container-fluid">
+      <!-- Desktop header -->
+      <div class="d-none d-lg-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0">Create Quotation</h4>
+        <div class="btn-group gap-2" role="group">
+          <button id="downloadPdf" class="btn btn-primary">📥 Download PDF</button>
+          <button id="resetForm" class="btn btn-outline-secondary">🔄 Reset</button>
+        </div>
+      </div>
+
+      <!-- Mobile action buttons -->
+      <div class="d-lg-none d-flex gap-2 mb-2">
+        <button id="resetForm" class="btn btn-outline-secondary btn-sm flex-grow-1">🔄 Reset</button>
+      </div>
+
+      <!-- Company & Invoice Settings -->
+      <div class="card p-3 mb-3">
+        <h5 class="card-title">Company & Invoice Details</h5>
+        <div class="row g-2">
+          <div class="col-12 col-md-6">
+            <label class="form-label">Company Name</label>
+            <input id="companyName" type="text" class="form-control form-control-sm" value="MyApp Pvt Ltd">
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label">GSTIN</label>
+            <input id="companyGST" type="text" class="form-control form-control-sm" value="22AAAAA0000A1Z5">
+          </div>
+          <div class="col-12">
+            <label class="form-label">Company Address</label>
+            <textarea id="companyAddress" class="form-control form-control-sm" rows="2">Address line 1, City, State - ZIP</textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quotation Details -->
+      <div class="card p-3 mb-3">
+        <h5 class="card-title">Quotation Details</h5>
+        <div class="row g-2">
+          <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label">Quotation #</label>
+            <input id="quoteNo" type="text" class="form-control form-control-sm" value="Q-001">
+          </div>
+          <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label">Date</label>
+            <input id="quoteDate" type="date" class="form-control form-control-sm">
+          </div>
+          <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label">Valid Till</label>
+            <input id="validTill" type="date" class="form-control form-control-sm">
+          </div>
+        </div>
+      </div>
+
+      <!-- Bill To -->
+      <div class="card p-3 mb-3">
+        <h5 class="card-title">Bill To</h5>
+        <div class="row g-2">
+          <div class="col-12 col-md-6">
+            <label class="form-label">Client Name</label>
+            <input id="clientName" type="text" class="form-control form-control-sm">
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label">Client GSTIN</label>
+            <input id="clientGST" type="text" class="form-control form-control-sm">
+          </div>
+          <div class="col-12">
+            <label class="form-label">Address / Email / Phone</label>
+            <textarea id="clientAddress" class="form-control form-control-sm" rows="2"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Items Table -->
+      <div id="quoteArea" class="card p-3">
+        <!-- header (for PDF export) -->
+        <div class="company-header">
+          <h3 id="pdfCompanyName">MyApp Pvt Ltd</h3>
+          <div class="details">
+            <div id="pdfCompanyAddress">Address line 1, City, State - ZIP</div>
+            <div>GSTIN: <span id="pdfCompanyGST">22AAAAA0000A1Z5</span></div>
+          </div>
+        </div>
+
+        <!-- quotation meta -->
+        <div class="invoice-meta">
+          <div>
+            <label style="margin-bottom:.25rem;">Quotation #:</label>
+            <div id="pdfQuoteNo" style="font-weight:600;">Q-001</div>
+          </div>
+          <div>
+            <label style="margin-bottom:.25rem;">Date:</label>
+            <div id="pdfQuoteDate" style="font-weight:600;"></div>
+          </div>
+          <div>
+            <label style="margin-bottom:.25rem;">Valid Till:</label>
+            <div id="pdfValidTill" style="font-weight:600;"></div>
+          </div>
+        </div>
+
+        <!-- bill to section -->
+        <div class="bill-section">
+          <label>Bill To:</label>
+          <div id="pdfClientName" style="font-weight:600;"></div>
+          <div id="pdfClientGST" style="font-size:.9rem;"></div>
+          <div id="pdfClientAddress" style="font-size:.9rem; white-space:pre-wrap;"></div>
+        </div>
+
+        <!-- items table -->
+        <div class="table-responsive mb-3">
+          <table id="itemsTable" class="table table-sm table-bordered">
+            <thead class="table-light">
+              <tr>
+                <th style="width:25%">Description</th>
+                <th style="width:12%">HSN</th>
+                <th style="width:10%">Qty</th>
+                <th style="width:12%">Rate</th>
+                <th style="width:11%">Amt</th>
+                <th style="width:10%">GST%</th>
+                <th style="width:12%">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><input class="form-control form-control-sm desc" value="Service"></td>
+                <td><input class="form-control form-control-sm hsn"></td>
+                <td><input class="form-control form-control-sm qty" type="number" value="1" min="0"></td>
+                <td><input class="form-control form-control-sm rate" type="number" value="0" min="0" step="0.01"></td>
+                <td class="amount align-middle">0.00</td>
+                <td><input class="form-control form-control-sm itemGst" type="number" value="18" min="0" max="100"></td>
+                <td class="itemTotal align-middle">0.00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <button id="addRow" class="btn btn-sm btn-outline-primary mb-3 w-100 d-md-auto">+ Add Item</button>
+
+        <!-- totals section -->
+        <div class="row">
+          <div class="col-12 col-md-6 mb-3 mb-md-0">
+            <label class="form-label">Notes / Terms</label>
+            <textarea id="notes" class="form-control form-control-sm" rows="3"></textarea>
+          </div>
+          <div class="col-12 col-md-6">
+            <div class="totals-box">
+              <table class="table table-sm table-borderless mb-0">
+                <tr>
+                  <td class="text-end" style="font-weight:600;">Subtotal</td>
+                  <td style="width:100px; text-align:right; font-weight:600;" id="subtotal">0.00</td>
+                </tr>
+                <tr>
+                  <td class="text-end" style="font-weight:600;">Total GST</td>
+                  <td style="text-align:right; font-weight:600;" id="gstAmount">0.00</td>
+                </tr>
+                <tr style="border-top:2px solid #333;">
+                  <td class="text-end" style="font-weight:700; font-size:1rem;">Grand Total</td>
+                  <td style="text-align:right; font-weight:700; font-size:1rem;" id="totalAmount">0.00</td>
+                </tr>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div> <!-- quoteArea -->
+
+      <div class="text-end mt-2 d-none d-md-block">
+        <button id="updateCalc" class="btn btn-sm btn-secondary">🔄 Recalculate</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- html2pdf -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.2/html2pdf.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    // Set default date to today
+    document.getElementById('quoteDate').valueAsDate = new Date();
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 30);
+    document.getElementById('validTill').valueAsDate = tomorrow;
+
+    // helpers
+    function toNumber(v){ return parseFloat(v)||0; }
+    function format(n){ return n.toFixed(2); }
+
+    // sync company details to PDF export area
+    function syncCompanyDetails(){
+      document.getElementById('pdfCompanyName').textContent = document.getElementById('companyName').value;
+      document.getElementById('pdfCompanyAddress').textContent = document.getElementById('companyAddress').value;
+      document.getElementById('pdfCompanyGST').textContent = document.getElementById('companyGST').value;
+    }
+
+    // sync quotation meta
+    function syncQuoteMeta(){
+      document.getElementById('pdfQuoteNo').textContent = document.getElementById('quoteNo').value;
+      document.getElementById('pdfQuoteDate').textContent = document.getElementById('quoteDate').value;
+      document.getElementById('pdfValidTill').textContent = document.getElementById('validTill').value;
+    }
+
+    // sync bill to
+    function syncBillTo(){
+      document.getElementById('pdfClientName').textContent = document.getElementById('clientName').value || 'N/A';
+      const clientGstText = document.getElementById('clientGST').value ? 'GSTIN: ' + document.getElementById('clientGST').value : '';
+      document.getElementById('pdfClientGST').textContent = clientGstText;
+      document.getElementById('pdfClientAddress').textContent = document.getElementById('clientAddress').value || '';
+    }
+
+    // recalculate totals
+    function recalc(){
+      syncCompanyDetails();
+      syncQuoteMeta();
+      syncBillTo();
+
+      const rows = document.querySelectorAll('#itemsTable tbody tr');
+      let subtotal = 0;
+      let totalGst = 0;
+
+      rows.forEach(row => {
+        const q = toNumber(row.querySelector('.qty').value);
+        const r = toNumber(row.querySelector('.rate').value);
+        const amt = q * r;
+        const gstPct = toNumber(row.querySelector('.itemGst').value);
+        const itemGst = amt * gstPct / 100;
+        const itemTotal = amt + itemGst;
+
+        row.querySelector('.amount').textContent = format(amt);
+        row.querySelector('.itemTotal').textContent = format(itemTotal);
+
+        subtotal += amt;
+        totalGst += itemGst;
+      });
+
+      document.getElementById('subtotal').textContent = format(subtotal);
+      document.getElementById('gstAmount').textContent = format(totalGst);
+      document.getElementById('totalAmount').textContent = format(subtotal + totalGst);
+    }
+
+    // add row
+    document.getElementById('addRow').addEventListener('click', () => {
+      const tbody = document.querySelector('#itemsTable tbody');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><input class="form-control form-control-sm desc" value="Service"></td>
+        <td><input class="form-control form-control-sm hsn"></td>
+        <td><input class="form-control form-control-sm qty" type="number" value="1" min="0"></td>
+        <td><input class="form-control form-control-sm rate" type="number" value="0" min="0" step="0.01"></td>
+        <td class="amount align-middle">0.00</td>
+        <td><input class="form-control form-control-sm itemGst" type="number" value="18" min="0" max="100"></td>
+        <td class="itemTotal align-middle">0.00</td>
+      `;
+      tbody.appendChild(tr);
+      attachRowEvents(tr);
+      recalc();
+    });
+
+    function attachRowEvents(tr){
+      tr.querySelectorAll('.qty, .rate, .itemGst').forEach(el => {
+        el.addEventListener('input', recalc);
+      });
+    }
+
+    // sync all inputs
+    document.getElementById('companyName').addEventListener('input', syncCompanyDetails);
+    document.getElementById('companyAddress').addEventListener('input', syncCompanyDetails);
+    document.getElementById('companyGST').addEventListener('input', syncCompanyDetails);
+    document.getElementById('quoteNo').addEventListener('input', syncQuoteMeta);
+    document.getElementById('quoteDate').addEventListener('input', syncQuoteMeta);
+    document.getElementById('validTill').addEventListener('input', syncQuoteMeta);
+    document.getElementById('clientName').addEventListener('input', syncBillTo);
+    document.getElementById('clientGST').addEventListener('input', syncBillTo);
+    document.getElementById('clientAddress').addEventListener('input', syncBillTo);
+
+    // initialize existing rows
+    document.querySelectorAll('#itemsTable tbody tr').forEach(attachRowEvents);
+    document.getElementById('updateCalc').addEventListener('click', recalc);
+
+    // reset form
+    document.getElementById('resetForm').addEventListener('click', () => {
+      document.getElementById('quoteNo').value = 'Q-001';
+      document.getElementById('quoteDate').valueAsDate = new Date();
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 30);
+      document.getElementById('validTill').valueAsDate = tomorrow;
+      document.getElementById('clientName').value = '';
+      document.getElementById('clientGST').value = '';
+      document.getElementById('clientAddress').value = '';
+      document.getElementById('notes').value = '';
+      const tbody = document.querySelector('#itemsTable tbody');
+      tbody.innerHTML = `
+        <tr>
+          <td><input class="form-control form-control-sm desc" value="Service"></td>
+          <td><input class="form-control form-control-sm hsn"></td>
+          <td><input class="form-control form-control-sm qty" type="number" value="1" min="0"></td>
+          <td><input class="form-control form-control-sm rate" type="number" value="0" min="0" step="0.01"></td>
+          <td class="amount align-middle">0.00</td>
+          <td><input class="form-control form-control-sm itemGst" type="number" value="18" min="0" max="100"></td>
+          <td class="itemTotal align-middle">0.00</td>
+        </tr>
+      `;
+      document.querySelectorAll('#itemsTable tbody tr').forEach(attachRowEvents);
+      recalc();
+    });
+
+    // PDF download
+    document.getElementById('downloadPdf').addEventListener('click', () => {
+      recalc();
+      const opt = {
+        margin:       0.5,
+        filename:     (document.getElementById('quoteNo').value || 'quotation') + '.pdf',
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2, useCORS: true },
+        jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' }
+      };
+      const element = document.getElementById('quoteArea');
+      html2pdf().set(opt).from(element).save();
+    });
+
+    // initial calculation
+    recalc();
+  </script>
+</body>
+</html>

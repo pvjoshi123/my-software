@@ -1,0 +1,537 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>POS System</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="{% static 'css/style.css' %}" rel="stylesheet">
+
+  <style>
+    :root{ --sidebar-width:240px; --sidebar-bg:#000; --sidebar-color:#fff; }
+    body{background:#f5f7fb;font-family:Arial,Helvetica,sans-serif;min-height:100vh;}
+    .sidebar{position:fixed;left:0;top:0;bottom:0;width:var(--sidebar-width);background:var(--sidebar-bg);color:var(--sidebar-color);padding:1rem;display:none;overflow:auto;z-index:900;}
+    .logo{font-weight:700;margin-bottom:1rem;font-size:1.2rem;}
+    .nav-link{color:rgba(255,255,255,.95);border-radius:.5rem;padding:.45rem .6rem;display:flex;gap:.6rem;align-items:center;text-decoration:none;margin-bottom:.5rem;}
+    .nav-link:hover{background:rgba(255,255,255,.06);}
+    .user-block{margin-bottom:1rem;padding:.45rem;background:rgba(255,255,255,.03);border-radius:.4rem;display:flex;gap:.6rem;align-items:center;}
+    .avatar{width:40px;height:40px;border-radius:50%;background:#e9ecef;display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:#111;}
+    .main{margin-left:0;padding:1rem;}
+    @media(min-width:992px){.sidebar{display:block}.main{margin-left:var(--sidebar-width);padding:1.25rem;}}
+    .pos-container{display:grid;grid-template-columns:1fr 380px;gap:1rem;}
+    @media(max-width:1200px){.pos-container{grid-template-columns:1fr;}}
+    .items-grid{display:grid;grid-template-columns:repeat(auto-fill, minmax(120px, 1fr));gap:.75rem;}
+    .item-card{background:#fff;border:1px solid #ddd;border-radius:.5rem;padding:.75rem;cursor:pointer;text-align:center;transition:all .2s;}
+    .item-card:hover{border-color:#667eea;box-shadow:0 2px 8px rgba(102,126,234,.2);}
+    .item-card img{width:100%;height:80px;object-fit:cover;border-radius:.3rem;margin-bottom:.5rem;}
+    .item-name{font-size:.85rem;font-weight:600;margin-bottom:.25rem;}
+    .item-price{color:#667eea;font-weight:700;}
+    .cart-sidebar{background:#fff;border:1px solid #ddd;border-radius:.5rem;padding:1rem;max-height:calc(100vh - 120px);display:flex;flex-direction:column;}
+    .cart-header{font-weight:700;margin-bottom:.5rem;border-bottom:2px solid #667eea;padding-bottom:.5rem;}
+    .cart-items{flex:1;overflow:auto;margin-bottom:1rem;}
+    .cart-item{display:flex;justify-content:space-between;align-items:center;padding:.5rem 0;border-bottom:1px solid #eee;font-size:.9rem;}
+    .cart-item-controls{display:flex;gap:.25rem;align-items:center;}
+    .cart-item-controls .btn{padding:0;width:24px;height:24px;display:flex;align-items:center;justify-content:center;}
+    .cart-totals{border-top:2px solid #667eea;padding-top:1rem;}
+    .total-row{display:flex;justify-content:space-between;margin-bottom:.5rem;font-weight:600;}
+    .grand-total{display:flex;justify-content:space-between;margin-bottom:1rem;font-size:1.1rem;color:#667eea;font-weight:700;}
+    .payment-section{border-top:1px solid #ddd;padding-top:1rem;}
+    .payment-section .btn{width:100%;margin-bottom:.5rem;}
+    .form-control-sm{font-size:.85rem;padding:.3rem .5rem;}
+    @media(max-width:576px){
+      .pos-container{grid-template-columns:1fr;}
+      .items-grid{grid-template-columns:repeat(auto-fill, minmax(90px, 1fr));}
+      .cart-sidebar{max-height:none;position:fixed;bottom:0;left:0;right:0;width:100%;border-radius:1rem 1rem 0 0;}
+    }
+
+    /* Small receipt styles */
+    #billReceipt{display:none;padding:10px;background:#fff;max-width:220px;font-family:monospace;font-size:12px;}
+    #billReceipt h3{font-size:14px;margin:0;}
+    #billReceipt table{width:100%;font-size:12px;border-collapse:collapse;}
+    #billReceipt td, #billReceipt th{padding:3px 0;}
+  </style>
+</head>
+<body>
+
+  <!-- Mobile Offcanvas Sidebar -->
+  <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileSidebar">
+    <div class="offcanvas-header">
+      <h5 class="offcanvas-title">MyApp POS</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
+      <div class="user-block">
+        <div class="avatar">A</div>
+        <div>
+          <div style="font-weight:600;">Admin</div>
+          <div class="text-muted small">pos@myapp.com</div>
+        </div>
+      </div>
+      <nav class="nav flex-column">
+        <a class="nav-link" href="{% url 'admindashboard' %}">📊 Dashboard</a>
+        <a class="nav-link" href="{% url 'user_list' %}">👥 Users</a>
+        <a class="nav-link" href="#">🛒 POS</a>
+        <a class="nav-link" href="{% url 'quotation' %}">🧾 Quotation</a>
+        <a class="nav-link" href="{% url 'additem' %}">➕ Items</a>
+        <a class="nav-link" href="#">⚙️ Settings</a>
+        <a class="nav-link" href="{% url 'adminloginpage' %}">⎋ Logout</a>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Desktop Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">💳 POS</div>
+
+    <div class="user-block">
+      <div class="avatar">A</div>
+      <div style="min-width:0;">
+        <div style="font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Admin</div>
+        <div style="font-size:.8rem;color:rgba(255,255,255,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">pos@myapp.com</div>
+      </div>
+    </div>
+
+    <nav class="nav flex-column">
+      <a class="nav-link" href="{% url 'dashboard' %}">📊 Dashboard</a>
+       <a class="nav-link mb-1" href="{% url 'ayushpage' %}">🔎 Ayurved(આયુર્વેદ)</a>
+       <a class="nav-link" href="{% url 'additem' %}">➕ Items</a>
+       <a class="nav-link" href="#">🛒 POS</a>
+
+      <a class="nav-link" href="{% url 'quotation' %}">🧾 Quotation</a>
+      {% comment %} <a class="nav-link" href="#">📊 Reports</a> {% endcomment %}
+      <a class="nav-link" href="#">⚙️ Settings</a>
+      <a class="nav-link" href="{% url 'loginpage' %}">⎋ Logout</a>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <!-- Mobile topbar -->
+    <nav class="navbar navbar-light d-lg-none mb-3 p-0">
+      <div class="container-fluid px-0">
+        <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar">☰</button>
+        <span class="navbar-brand ms-2" style="font-size:.95rem;">POS System</span>
+      </div>
+    </nav>
+
+    <h4 class="mb-3">Point of Sale</h4>
+    <h4 class="mb-3">સૌ પ્રથમ બીલ બનાવતા પહેલા cart માં ગ્રાહકનું નામ અને નીચે મોબાઈલ નંબર લખવો </h4>
+    <h4 class="mb-3">પછી image પરથી item સિલેક્ટ કરવી.cart માં ચેક કરવું કે item આવી કે નહિ. ત્યારબાદ chekout પર ક્લિક કરો.  </h4>
+    <h4 class="mb-3">chekout માં payment મોડ કેશ છે કે online તે સિલેક્ટ કરવું.online હોય તો trans id લખવો.</h4>
+    <h4 class="mb-3">ત્યારબાદ complete payment પર ક્લિક કરી રીસીપ્ટ download કરવી અને પ્રિન્ટ આપવી</h4> 
+    <div class="pos-container">
+      <!-- Left: Items Grid -->
+      <div>
+        <div class="mb-3">
+          <input id="searchItems" type="text" class="form-control" placeholder="Search items...">
+        </div>
+        <div class="items-grid" id="itemsGrid">
+    {% for i in items %}
+    <div class="item-card" onclick="addToCart({id:{{ i.id }}, name:'{{ i.name }}', price:{{ i.price }}, gst:{{ i.gst }}})">
+        <img src="{{ i.image.url }}">
+        <div class="item-name">{{ i.name }}</div>
+        <div class="item-price">₹{{ i.price }}</div>
+    </div>
+    {% endfor %}
+</div>
+
+      </div>
+
+      <!-- Right: Cart Sidebar -->
+      <div class="cart-sidebar" id="cartSidebar">
+        <div class="cart-header">🛒 Cart</div>
+
+        <!-- Customer fields on top of cart (editable) -->
+        <div class="mb-2">
+          <label class="form-label mb-0" style="font-size:.85rem;">Customer Name</label>
+          <input id="cartCustomerName" class="form-control form-control-sm" placeholder="Walk-in Customer">
+        </div>
+        <div class="mb-2">
+          <label class="form-label mb-0" style="font-size:.85rem;">Customer Contact</label>
+          <input id="cartCustomerContact" class="form-control form-control-sm" placeholder="N/A">
+        </div>
+
+        <div class="cart-items" id="cartItems">
+          <div class="text-center text-muted py-4">Cart is empty</div>
+        </div>
+
+        <div class="cart-totals">
+          <div class="total-row">
+            <span>Subtotal:</span>
+            <span id="subtotal">₹0</span>
+          </div>
+          <div class="total-row">
+            <span>GST:</span>
+            <span id="gstTotal">₹0</span>
+          </div>
+          <div class="grand-total">
+            <span>Total:</span>
+            <span id="grandTotal">₹0</span>
+          </div>
+        </div>
+
+        <div class="payment-section">
+          <button id="clearCart" class="btn btn-outline-danger btn-sm">Clear Cart</button>
+          <button id="printBill" class="btn btn-outline-secondary btn-sm">🖨️ Print</button>
+          <button id="showPayment" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#paymentModal">💳 Checkout</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Payment Modal -->
+  <div class="modal fade" id="paymentModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Select Payment Method</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Amount to Pay</label>
+            <input id="paymentAmount" type="number" class="form-control" readonly>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Payment Method</label>
+            <div class="btn-group-vertical w-100" role="group">
+              <input type="radio" class="btn-check" name="paymentMethod" id="cashPayment" value="cash" checked>
+              <label class="btn btn-outline-primary" for="cashPayment">💵 Cash Payment</label>
+
+              <input type="radio" class="btn-check" name="paymentMethod" id="onlinePayment" value="online">
+              <label class="btn btn-outline-primary" for="onlinePayment">💳 Online Payment</label>
+            </div>
+          </div>
+
+          <!-- Cash Payment Section -->
+          <div id="cashSection" class="mb-3">
+            <label class="form-label">Cash Received</label>
+            <input id="cashReceived" type="number" class="form-control" placeholder="Enter cash amount">
+            <div id="change" class="mt-2 text-success"></div>
+          </div>
+
+          <!-- Online Payment Section -->
+          <div id="onlineSection" class="mb-3" style="display:none;">
+            <label class="form-label">Transaction ID</label>
+            <input id="transactionId" type="text" class="form-control" placeholder="Enter transaction ID">
+            <small class="text-muted">UPI / Card / Bank Transfer</small>
+          </div>
+
+          <label class="form-label">Customer Name (Optional)</label>
+          <input id="customerName" type="text" class="form-control" placeholder="Enter customer name">
+
+          <label class="form-label mt-2">Customer Contact (Optional)</label>
+          <input id="customerContact" type="text" class="form-control" placeholder="Enter phone number">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="completePayment">Complete Payment</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bill Receipt (Hidden for PDF) -->
+  <div id="billReceipt">
+    <div style="text-align:center;margin-bottom:8px;">
+      <h3 style="margin:0;">MyApp Store</h3>
+      <p style="color:#666;font-size:12px;margin:5px 0;">Receipt</p>
+      <p style="color:#666;font-size:11px;margin:0;">Date: <span id="billDate"></span></p>
+    </div>
+
+    <div style="margin-bottom:6px;">
+      <div><strong>Customer:</strong> <span id="billCustomerName">Walk-in Customer</span></div>
+      <div><strong>Contact:</strong> <span id="billCustomerContact">N/A</span></div>
+    </div>
+
+    <table>
+      <thead>
+        <tr style="border-bottom:1px dashed #000;">
+          <th style="text-align:left;padding:3px 0;">Item</th>
+          <th style="text-align:center;">Qty</th>
+          <th style="text-align:right;">Amt</th>
+        </tr>
+      </thead>
+      <tbody id="billItems"></tbody>
+    </table>
+
+    <div style="border-top:1px dashed #000;border-bottom:1px dashed #000;padding:6px 0;font-size:12px;margin-top:6px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+        <span>Subtotal:</span>
+        <span id="billSubtotal">₹0</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+        <span>GST:</span>
+        <span id="billGST">₹0</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-weight:700;font-size:13px;">
+        <span>Total:</span>
+        <span id="billTotal">₹0</span>
+      </div>
+    </div>
+
+    <div style="text-align:center;margin-top:6px;font-size:12px;">
+      <p id="billPaymentMethod" style="margin:3px 0;"></p>
+      <p id="billTransactionId" style="margin:3px 0;font-size:12px;"></p>
+      <p style="margin:3px 0;color:#666;">Thank you for your purchase!</p>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.2/html2pdf.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    let cart = [];
+
+    function addToCart(item) {
+      const existing = cart.find(c => c.id === item.id);
+      if (existing) {
+        existing.qty++;
+      } else {
+        cart.push({...item, qty: 1});
+      }
+      updateCart();
+    }
+
+    function removeFromCart(id) {
+      cart = cart.filter(c => c.id !== id);
+      updateCart();
+    }
+
+    function updateQty(id, qty) {
+      const item = cart.find(c => c.id === id);
+      if (item) {
+        item.qty = Math.max(1, qty);
+      }
+      updateCart();
+    }
+
+    function updateCart() {
+      const cartItemsDiv = document.getElementById('cartItems');
+      
+      if (cart.length === 0) {
+        cartItemsDiv.innerHTML = '<div class="text-center text-muted py-4">Cart is empty</div>';
+      } else {
+        cartItemsDiv.innerHTML = cart.map(item => {
+          const itemTotal = item.price * item.qty;
+          const itemGst = itemTotal * item.gst / 100;
+          return `
+            <div class="cart-item">
+              <div style="flex:1;">
+                <div>${item.name}</div>
+                <small class="text-muted">₹${item.price} × ${item.qty}</small>
+                <div style="font-size:.8rem;color:#667eea;">GST ${item.gst}%</div>
+              </div>
+              <div class="cart-item-controls">
+                <button class="btn btn-sm btn-outline-secondary" onclick="updateQty(${item.id}, ${item.qty - 1})">−</button>
+                <span style="width:30px;text-align:center;">${item.qty}</span>
+                <button class="btn btn-sm btn-outline-secondary" onclick="updateQty(${item.id}, ${item.qty + 1})">+</button>
+                <button class="btn btn-sm btn-outline-danger" onclick="removeFromCart(${item.id})">×</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      calculateTotals();
+    }
+
+    function calculateTotals() {
+      let subtotal = 0;
+      let totalGst = 0;
+
+      cart.forEach(item => {
+        const itemTotal = item.price * item.qty;
+        const itemGst = itemTotal * item.gst / 100;
+        subtotal += itemTotal;
+        totalGst += itemGst;
+      });
+
+      const grandTotal = subtotal + totalGst;
+
+      document.getElementById('subtotal').textContent = '₹' + subtotal.toFixed(2);
+      document.getElementById('gstTotal').textContent = '₹' + totalGst.toFixed(2);
+      document.getElementById('grandTotal').textContent = '₹' + grandTotal.toFixed(2);
+      document.getElementById('paymentAmount').value = grandTotal.toFixed(2);
+    }
+
+    // Sync cart-top customer fields with payment modal
+    const cartCustomerName = document.getElementById('cartCustomerName');
+    const cartCustomerContact = document.getElementById('cartCustomerContact');
+    const modalCustomerName = document.getElementById('customerName');
+    const modalCustomerContact = document.getElementById('customerContact');
+
+    // When cart inputs change, update modal fields
+    [cartCustomerName, cartCustomerContact].forEach(el => {
+      el.addEventListener('input', () => {
+        modalCustomerName.value = cartCustomerName.value;
+        modalCustomerContact.value = cartCustomerContact.value;
+      });
+    });
+
+    // When modal opens, prefill with cart fields
+    document.getElementById('showPayment').addEventListener('click', () => {
+      modalCustomerName.value = cartCustomerName.value || '';
+      modalCustomerContact.value = cartCustomerContact.value || '';
+    });
+
+    // Payment toggle
+    document.querySelectorAll('input[name="paymentMethod"]').forEach(radio => {
+      radio.addEventListener('change', function() {
+        document.getElementById('cashSection').style.display = this.value === 'cash' ? 'block' : 'none';
+        document.getElementById('onlineSection').style.display = this.value === 'online' ? 'block' : 'none';
+      });
+    });
+
+    // Cash change calculation
+    document.getElementById('cashReceived').addEventListener('input', function() {
+      const received = parseFloat(this.value) || 0;
+      const amount = parseFloat(document.getElementById('paymentAmount').value);
+      const changeAmount = received - amount;
+      
+      if (changeAmount >= 0) {
+        document.getElementById('change').textContent = `Change: ₹${changeAmount.toFixed(2)}`;
+      } else {
+        document.getElementById('change').innerHTML = `<span style="color:red;">Insufficient amount</span>`;
+      }
+    });
+
+    // Complete payment
+    document.getElementById('completePayment').addEventListener('click', function() {
+      if (cart.length === 0) {
+        alert('Cart is empty');
+        return;
+      }
+
+      const paymentMethod = document.querySelector('input[name="paymentMethod"]:checked').value;
+      const amount = parseFloat(document.getElementById('paymentAmount').value);
+      const customerName = document.getElementById('customerName').value || 'Walk-in Customer';
+      const customerContact = document.getElementById('customerContact').value || 'N/A';
+
+      if (paymentMethod === 'cash') {
+        const cashReceived = parseFloat(document.getElementById('cashReceived').value) || 0;
+        if (cashReceived < amount) {
+          alert('Insufficient cash');
+          return;
+        }
+      } else {
+        const transactionId = document.getElementById('transactionId').value.trim();
+        if (!transactionId) {
+          alert('Enter transaction ID');
+          return;
+        }
+      }
+
+      // update cart-top fields for continuity
+      cartCustomerName.value = customerName;
+      cartCustomerContact.value = customerContact;
+
+      generateBill(paymentMethod, customerName, customerContact, document.getElementById('transactionId').value);
+
+    });
+
+    function generateBill(paymentMethod, customerName, customerContact, transactionId) {
+
+      // Populate bill receipt
+      document.getElementById('billDate').textContent = new Date().toLocaleString();
+      document.getElementById('billCustomerName').textContent = customerName;
+      document.getElementById('billCustomerContact').textContent = customerContact;
+      
+      let billItemsHtml = '';
+      let subtotal = 0, totalGst = 0;
+
+      cart.forEach(item => {
+        const itemTotal = item.price * item.qty;
+        const itemGst = itemTotal * item.gst / 100;
+        subtotal += itemTotal;
+        totalGst += itemGst;
+
+        billItemsHtml += `
+          <tr>
+            <td style="text-align:left;">${item.name}</td>
+            <td style="text-align:center;">${item.qty}</td>
+            <td style="text-align:right;">₹${(itemTotal + itemGst).toFixed(2)}</td>
+          </tr>
+        `;
+      });
+
+      document.getElementById('billItems').innerHTML = billItemsHtml;
+      document.getElementById('billSubtotal').textContent = '₹' + subtotal.toFixed(2);
+      document.getElementById('billGST').textContent = '₹' + totalGst.toFixed(2);
+      document.getElementById('billTotal').textContent = '₹' + (subtotal + totalGst).toFixed(2);
+    if (paymentMethod === 'online') {
+    document.getElementById('billPaymentMethod').textContent = "Payment: Online";
+    document.getElementById('billTransactionId').textContent = "Txn ID: " + transactionId;
+} else {
+    document.getElementById('billPaymentMethod').textContent = "Payment: Cash";
+    document.getElementById('billTransactionId').textContent = "";
+}
+
+
+      // Download PDF (small receipt width ~ 80mm)
+      downloadPDF();
+
+      // Reset POS (but keep customer shown on cart)
+      resetPOSAfterPayment();
+    }
+
+    function downloadPDF() {
+
+    // show receipt temporarily
+    const receipt = document.getElementById('billReceipt');
+    const oldDisplay = receipt.style.display;
+    receipt.style.display = 'block';
+
+    const opt = {
+        margin: 2,
+        filename: 'receipt_' + new Date().getTime() + '.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 3, useCORS: true },
+        jsPDF: { unit: 'mm', format: [80, 200], orientation: 'portrait' }
+    };
+
+    html2pdf()
+      .set(opt)
+      .from(receipt)
+      .save()
+      .then(() => {
+          // hide again after PDF generated
+          receipt.style.display = oldDisplay;
+      });
+}
+
+
+    function resetPOSAfterPayment() {
+      cart = [];
+      // keep customer shown (optional) - clearing modal fields
+      document.getElementById('customerName').value = '';
+      document.getElementById('customerContact').value = '';
+      document.getElementById('cashReceived').value = '';
+      document.getElementById('transactionId').value = '';
+      document.getElementById('change').innerHTML = '';
+      updateCart();
+      bootstrap.Modal.getInstance(document.getElementById('paymentModal')).hide();
+      alert('Payment successful! Receipt downloaded.');
+    }
+
+    document.getElementById('clearCart').addEventListener('click', () => {
+      if (confirm('Clear cart?')) {
+        cart = [];
+        updateCart();
+      }
+    });
+
+    document.getElementById('printBill').addEventListener('click', () => {
+      if (cart.length === 0) {
+        alert('Cart is empty');
+        return;
+      }
+      // quick print (browser) - this will print full page; PDF/download is via Checkout
+      window.print();
+    });
+  </script>
+
+</body>
+</html>

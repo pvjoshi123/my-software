@@ -1,0 +1,78 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+<title>Admin Login</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="{% static 'css/style.css' %}" rel="stylesheet">
+<style>
+  body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; font-family: 'Roboto', sans-serif; }
+  .login-container { background: #fff; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.2); max-width: 400px; width: 100%; padding: 2rem; }
+  .login-header { text-align: center; margin-bottom: 2rem; }
+  .login-header h2 { font-weight: 700; color: #333; margin-bottom: .5rem; }
+  .login-header p { color: #666; font-size: .9rem; }
+  .form-group { margin-bottom: 1.5rem; }
+  .form-group label { font-weight: 600; color: #333; margin-bottom: .5rem; display: block; }
+  .form-group input { width: 100%; padding: .7rem; border: 1px solid #ddd; border-radius: 5px; font-size: .95rem; transition: border .3s; }
+  .form-group input:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102, 126, 234, .1); }
+  .btn-login { width: 100%; padding: .8rem; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; border: none; border-radius: 5px; font-weight: 600; font-size: 1rem; cursor: pointer; transition: transform .2s; }
+  .btn-login:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(102, 126, 234, .4); }
+  .error-msg { background: #f8d7da; color: #721c24; padding: .75rem; border-radius: 5px; margin-bottom: 1.5rem; border: 1px solid #f5c6cb; text-align: center; }
+  .success-msg { background: #d4edda; color: #155724; padding: .75rem; border-radius: 5px; margin-bottom: 1.5rem; border: 1px solid #c3e6cb; text-align: center; }
+  .form-footer { text-align: center; margin-top: 1.5rem; font-size: .9rem; }
+  .form-footer a { color: #667eea; text-decoration: none; font-weight: 600; }
+  .form-footer a:hover { text-decoration: underline; }
+
+  body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; font-family: 'Roboto', sans-serif; }
+  .login-container { background: #fff; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.2); max-width: 400px; width: 100%; padding: 2rem; }
+  /* ...existing styles... */
+
+  /* force mask dots if some CSS/browser resets it */
+  input[type="password"] {
+    -webkit-text-security: disc; /* Chrome/Safari */
+    text-security: disc;         /* some browsers */
+    font-family: initial;        /* avoid font that shows glyphs */
+  }
+</style>
+</head>
+<body>
+
+  <div class="login-container">
+    <div class="login-header">
+      <h2>🔐 Admin Login</h2>
+      <p>Secure Access</p>
+    </div>
+
+    {% if msg %}
+      {% if 'successful' in msg or 'success' in msg %}
+        <div class="success-msg">{{ msg }}</div>
+      {% else %}
+        <div class="error-msg">{{ msg }}</div>
+      {% endif %}
+    {% endif %}
+
+    <form method="post" action="{% url 'adminlogin' %}">
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label for="username">Admin username</label>
+        <input type="text username" id="username" name="username" placeholder="Enter admin username" required autofocus>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+         <input type="password" id="password" name="password" placeholder="Enter password" required>
+
+      </div>
+
+      <button type="submit" class="btn-login">Login</button>
+    </form>
+
+    
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

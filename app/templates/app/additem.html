@@ -1,0 +1,425 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Add Item — MyApp</title>
+
+  <!-- Bootstrap 5 (CSS only) -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    :root{
+      --sidebar-width: 240px;
+      --sidebar-bg: #0b1220;
+      --sidebar-color: #ffffff;
+      --brand: #0d6efd;
+    }
+
+    body{
+      min-height:100vh;
+      background:#f4f7fb;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+
+    /* Desktop sidebar */
+    .sidebar {
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: var(--sidebar-width);
+      background: var(--sidebar-bg);
+      color: var(--sidebar-color);
+      padding: 1.25rem 1rem;
+      overflow-y: auto;
+      transition: transform .2s ease;
+      z-index: 1030;
+      display: none; /* shown on large screens */
+    }
+
+    .sidebar .logo {
+      font-weight: 700;
+      font-size: 1.25rem;
+      margin-bottom: 1rem;
+      letter-spacing: .3px;
+    }
+
+    .sidebar .nav-link {
+      color: rgba(255,255,255,.95);
+      padding: .45rem .5rem;
+      border-radius: .45rem;
+    }
+    .sidebar .nav-link:hover {
+      background: rgba(255,255,255,.03);
+      text-decoration: none;
+      color: #fff;
+    }
+    .sidebar .user-block { margin-bottom: 1rem; display:flex; gap:.6rem; align-items:center; }
+
+    .avatar {
+      width:44px; height:44px; border-radius:50%; display:inline-flex;
+      align-items:center; justify-content:center; font-weight:700;
+      background: #e9ecef; color:#111;
+    }
+
+    /* main area */
+    .main {
+      padding: 1.25rem;
+      margin-left: 0;
+      transition: margin-left .2s ease;
+    }
+
+    @media (min-width: 992px) {
+      .sidebar { display: block; }
+      .main { margin-left: var(--sidebar-width); }
+    }
+
+    /* Card custom */
+    .card-custom {
+      background: #fff;
+      border-radius: 8px;
+      padding: 1.25rem;
+      box-shadow: 0 4px 18px rgba(18,38,63,0.05);
+      max-width: 1100px;
+      margin: 24px auto;
+    }
+
+    /* Small item image in table */
+    .item-img {
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 6px;
+      display: block;
+    }
+
+    /* responsive tweaks */
+    @media (max-width: 576px) {
+      .card-custom { margin: 12px; padding: 16px; }
+      .item-img { width: 48px; height:48px; }
+      .sidebar { display:none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top navbar (mobile) -->
+  <nav class="navbar navbar-light bg-white shadow-sm">
+    <div class="container-fluid">
+      <div class="d-flex align-items-center gap-2">
+        <!-- Offcanvas toggle for mobile -->
+        <button class="btn btn-outline-primary d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-controls="mobileSidebar" aria-label="Open menu">
+          ☰
+        </button>
+
+        <a class="navbar-brand mb-0 h1" href="#">MyApp</a>
+      </div>
+
+      <div class="d-flex align-items-center">
+        <span class="me-3 d-none d-md-inline text-muted small">Welcome, {{ request.session.Firstname|default:"User" }}</span>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'loginpage' %}">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Mobile Offcanvas -->
+  <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileSidebar" aria-labelledby="mobileSidebarLabel">
+    <div class="offcanvas-header">
+      <h5 id="mobileSidebarLabel" class="offcanvas-title">MyApp</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+
+    <div class="offcanvas-body">
+      <div class="d-flex align-items-center mb-3">
+        <div class="avatar me-2">
+          {{ request.session.Firstname|default:"U"|slice:":1"|upper }}{{ request.session.Lastname|default:""|slice:":1"|upper }}
+        </div>
+        <div>
+          <div style="font-weight:600;">{{ request.session.Firstname|default:"User" }} {{ request.session.Lastname|default:"" }}</div>
+          <div class="text-muted small">{{ request.session.Email|default:"-" }}</div>
+        </div>
+      </div>
+
+      <nav class="nav flex-column">
+        <a class="nav-link" href="{% url 'dashboard' %}">📊 Dashboard</a>
+        <a class="nav-link" href="{% url 'ayushpage' %}">🔎 Ayurved</a>
+        <a class="nav-link" href="{% url 'quotation' %}">🧾 Quotation</a>
+          <a class="nav-link" href="{% url 'additem' %}">➕ Items</a>
+        <a class="nav-link" href="{% url 'pos' %}">🛒 POS</a>
+        {% comment %} <a class="nav-link" href="{% url 'registerpage' %}">➕ Register</a> {% endcomment %}
+        <a class="nav-link" href="{% url 'loginpage' %}">⎋ Logout</a>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Desktop sidebar -->
+  <aside class="sidebar" aria-hidden="false">
+    <div class="logo">MyApp</div>
+
+    <div class="user-block">
+      <div class="avatar">{{ request.session.Firstname|default:"U"|slice:":1"|upper }}</div>
+      <div style="min-width:0;">
+        <div style="font-weight:600; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ request.session.Firstname|default:"User" }} {{ request.session.Lastname|default:"" }}</div>
+        <div style="font-size:.85rem; color:rgba(255,255,255,.8); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ request.session.Email|default:"-" }}</div>
+      </div>
+    </div>
+
+    <nav class="nav flex-column">
+      <a class="nav-link mb-1" href="{% url 'dashboard' %}">📊 Dashboard</a>
+      <a class="nav-link mb-1" href="{% url 'ayushpage' %}">🔎 Ayurved</a>
+      <a class="nav-link mb-1" href="{% url 'quotation' %}">🧾 Quotation</a>
+        <a class="nav-link" href="{% url 'additem' %}">➕ Items</a>
+      <a class="nav-link mb-1" href="{% url 'pos' %}">🛒 POS</a>
+      <a class="nav-link mb-1" href="#">⚙️ Settings</a>
+      {% comment %} <a class="nav-link mb-1" href="{% url 'registerpage' %}">➕ Register</a> {% endcomment %}
+      <a class="nav-link" href="{% url 'loginpage' %}">⎋ Logout</a>
+    </nav>
+  </aside>
+
+  <!-- Main content -->
+  <main class="main" id="mainContent" tabindex="-1">
+    <div class="container-fluid">
+      <!-- Add Item Form -->
+      <div class="card-custom" role="region" aria-labelledby="addItemHeading">
+        <h3 id="addItemHeading" class="text-center mb-3">Add Item</h3>
+       {% if messages %}
+    {% for m in messages %}
+        <div class="alert alert-{{ m.tags }}">{{ m }}</div>
+    {% endfor %}
+{% endif %}
+       <form id="itemForm" method="POST" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    <div class="mb-3">
+        <label class="form-label">Item Name</label>
+        <input type="text" name="name" class="form-control" required>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Item Image</label>
+        <input type="file" name="image" class="form-control" accept="image/*" required>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Price (₹)</label>
+        <input type="number" name="price" class="form-control" required>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">GST (%)</label>
+        <input type="number" name="gst" class="form-control" required>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Created At</label>
+        <input type="date" name="created_at" class="form-control" required>
+    </div>
+
+    <button type="submit" class="btn btn-primary w-100">Add Item</button>
+  </form>
+      </div>
+
+      <!-- Item List -->
+      <div class="card-custom mt-4" role="region" aria-labelledby="itemListHeading">
+        <h4 id="itemListHeading" class="mb-3">Item List</h4>
+
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle" id="itemTable">
+            <thead class="table-light">
+              <tr>
+                <th scope="col">Image</th>
+                <th scope="col">Name</th>
+                <th scope="col">Price (₹)</th>
+                <th scope="col">GST (%)</th>
+                <th scope="col">Created At</th>
+                <th scope="col" style="width:110px">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- items inserted here -->
+               {% for item in items %}
+              <tr>
+                <td><img src="{{ item.image.url }}" class="item-img"></td>
+                <td>{{ item.name }}</td>
+                <td>{{ item.price }}</td>
+                <td>{{ item.gst }}</td>
+                <td>{{ item.created_at }}</td>
+             </tr>
+                {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mt-3">
+          <small class="text-muted">Items are stored locally in your browser.</small>
+          <div>
+            <button id="clearBtn" class="btn btn-sm btn-outline-danger">Clear All</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Bootstrap JS (Bundle includes Popper) -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  {% comment %} <script>
+    // Helpers
+    const qs = s => document.querySelector(s);
+    const qsa = s => Array.from(document.querySelectorAll(s));
+    const storageKey = 'myapp_items_v1';
+
+    // Elements
+    const form = qs('#itemForm');
+    const nameInput = qs('#name');
+    const priceInput = qs('#price');
+    const gstInput = qs('#gst');
+    const dateInput = qs('#created_at');
+    const imageInput = qs('#image');
+    const previewDiv = qs('#imagePreview');
+    const previewImg = qs('#previewImg');
+    const tableBody = qs('#itemTable tbody');
+    const clearBtn = qs('#clearBtn');
+
+    // Load from localStorage
+    function loadItems() {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (!raw) return [];
+        return JSON.parse(raw);
+      } catch (e) {
+        console.error('Failed to parse stored items', e);
+        return [];
+      }
+    }
+
+    function saveItems(items) {
+      localStorage.setItem(storageKey, JSON.stringify(items));
+    }
+
+    function renderItems() {
+      const items = loadItems();
+      tableBody.innerHTML = '';
+      if (items.length === 0) {
+        tableBody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">No items yet.</td></tr>';
+        return;
+      }
+
+      items.forEach((it, idx) => {
+        const tr = document.createElement('tr');
+
+        const tdImg = document.createElement('td');
+        const img = document.createElement('img');
+        img.src = it.image || 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56"></svg>';
+        img.alt = it.name || 'Item';
+        img.className = 'item-img';
+        tdImg.appendChild(img);
+
+        const tdName = document.createElement('td');
+        tdName.textContent = it.name || '';
+
+        const tdPrice = document.createElement('td');
+        tdPrice.textContent = it.price != null ? Number(it.price).toLocaleString() : '';
+
+        const tdGst = document.createElement('td');
+        tdGst.textContent = it.gst || '';
+
+        const tdDate = document.createElement('td');
+        tdDate.textContent = it.createdAt || '';
+
+        const tdActions = document.createElement('td');
+        tdActions.className = 'text-center';
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn btn-sm btn-outline-danger me-2';
+        delBtn.textContent = 'Delete';
+        delBtn.addEventListener('click', () => {
+          const items = loadItems();
+          items.splice(idx, 1);
+          saveItems(items);
+          renderItems();
+        });
+
+        tdActions.appendChild(delBtn);
+
+        tr.append(tdImg, tdName, tdPrice, tdGst, tdDate, tdActions);
+        tableBody.appendChild(tr);
+      });
+    }
+
+    // Image preview
+    imageInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) {
+        previewDiv.style.display = 'none';
+        previewImg.src = '';
+        return;
+      }
+      const url = URL.createObjectURL(file);
+      previewImg.src = url;
+      previewDiv.style.display = 'block';
+    });
+
+    // Form submit
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+
+      // Basic validation
+      if (!nameInput.value.trim() || !priceInput.value || !gstInput.value || !dateInput.value) {
+        alert('Please fill required fields.');
+        return;
+      }
+
+      // Convert image file to dataURL (so it persists in localStorage)
+      let imageData = '';
+      const file = imageInput.files && imageInput.files[0];
+      if (file) {
+        imageData = await fileToDataUrl(file);
+      }
+
+      const item = {
+        name: nameInput.value.trim(),
+        price: parseFloat(priceInput.value) || 0,
+        gst: parseFloat(gstInput.value) || 0,
+        createdAt: dateInput.value,
+        image: imageData
+      };
+
+      const items = loadItems();
+      items.unshift(item); // newest first
+      saveItems(items);
+
+      // clear
+      form.reset();
+      previewDiv.style.display = 'none';
+      renderItems();
+    });
+
+    // utility to read file as dataURL
+    function fileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(fr.result);
+        fr.onerror = (e) => reject(e);
+        fr.readAsDataURL(file);
+      });
+    }
+
+    // clear all
+    clearBtn.addEventListener('click', () => {
+      if (!confirm('Clear all items?')) return;
+      localStorage.removeItem(storageKey);
+      renderItems();
+    });
+
+    // Initialize
+    (function init() {
+      // if no created_at value, set today's date as placeholder
+      const today = new Date().toISOString().slice(0,10);
+      if (!dateInput.value) dateInput.value = today;
+
+      renderItems();
+    })();
+  </script> {% endcomment %}
+</body>
+</html>

@@ -1,0 +1,205 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ayush — Diseases</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="{% static 'css/style.css' %}" rel="stylesheet">
+  <style>
+    :root{ --sidebar-width:240px; }
+    body { background:#f5f7fb; min-height:100vh; font-family:Inter,Arial,sans-serif; }
+    .sidebar{ position:fixed; left:0; top:0; bottom:0; width:var(--sidebar-width); background:#0b1220; color:#fff; padding:1rem; display:none; }
+    @media(min-width:992px){ .sidebar{ display:block } .main{ margin-left:var(--sidebar-width) } }
+    .main{ padding:1.25rem; }
+    pre.solution { white-space:pre-wrap; word-break:break-word; background:#fff; padding:1rem; border-radius:.5rem; border:1px solid #eee; }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div style="font-weight:700;margin-bottom:1rem">MyApp</div>
+    <nav class="nav flex-column">
+      <a class="nav-link mb-1" href="{% url 'dashboard' %}">📊 Dashboard</a>
+      <a class="nav-link mb-1" href="{% url 'ayushpage' %}">🔎 Ayurved</a>
+      <a class="nav-link mb-1" href="{% url 'quotation' %}">🧾 Quotation</a>
+      <a class="nav-link mb-1" href="{% url 'additem' %}">➕ Items</a>
+      <a class="nav-link mb-1" href="{% url 'pos' %}">🛒 POS</a>
+      <a class="nav-link" href="{% url 'loginpage' %}">⎋ Logout</a>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h4 style="margin:0">આયુર્વેદિક ઉપચાર </h4>
+      <div><a class="btn btn-sm btn-outline-secondary" href="{% url 'dashboard' %}">Back</a></div>
+    </div>
+
+    <!-- datalist search -->
+    <div class="card mb-3">
+      <div class="card-body">
+        <form id="searchForm" class="row g-2 align-items-center" onsubmit="return false;">
+          <div class="col-md-8">
+            <label class="form-label visually-hidden" for="diseaseInput">Disease</label>
+            <input id="diseaseInput" list="diseasesList" class="form-control" placeholder="Select disease from list or type to search..." autocomplete="off">
+            <datalist id="diseasesList">
+              {% for d in ayush_list %}
+                <option value="{{ d.name }}">{{ d.category|default:"" }}</option>
+              {% endfor %}
+            </datalist>
+          </div>
+
+          <div class="col-auto">
+            <button id="searchBtn" class="btn btn-primary">Search</button>
+          </div>
+
+          <div class="col-auto">
+            <button id="showAllBtn" class="btn btn-outline-secondary" type="button">Show All</button>
+          </div>
+        </form>
+        <div class="mt-2 text-muted small">Select a disease from the dropdown and click Search (or press Enter) — solution displays below.</div>
+        <div class="mt-2 text-muted small">(ડ્રોપડાઉનમાંથી રોગ પસંદ કરો અને ક્લિક કરો — ઉકેલ નીચે દેખાશે.. )</div>
+      </div>
+    </div>
+
+    <!-- table -->
+    <div class="card mb-3">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          {% comment %} <table class="table table-hover mb-0" id="diseaseTable">
+            <thead class="table-light">
+              <tr>
+                <th style="width:60px">#</th>
+                <th>Disease</th>
+                <th style="width:180px">Category</th>
+                <th style="width:120px">Action</th>
+              </tr>
+            </thead>
+            <tbody id="diseaseTbody">
+              {% for item in ayush_list %}
+                <tr class="disease-row" tabindex="0"
+                    data-name="{{ item.name|escapejs }}"
+                    data-solution="{{ item.solution|escapejs }}"
+                    data-category="{{ item.category|default:''|escapejs }}">
+                  <td>{{ forloop.counter }}</td>
+                  <td>{{ item.name }}</td>
+                  <td>{{ item.category|default:"-" }}</td>
+                  <td><button class="btn btn-sm btn-outline-primary view-solution">View</button></td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="4" class="p-3 text-muted">No diseases found.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table> {% endcomment %}
+        </div>
+      </div>
+    </div>
+
+    <!-- solution -->
+    <div id="solutionCard" class="card" style="display:none;">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <div>
+            <h5 id="solTitle" class="mb-1"></h5>
+            <div class="text-muted small" id="solCategory"></div>
+          </div>
+          <div>
+            <button id="closeSolution" class="btn btn-sm btn-outline-secondary">Close</button>
+          </div>
+        </div>
+        <pre id="solBody" class="solution mb-0"></pre>
+      </div>
+    </div>
+
+    <div class="mt-4 text-end">
+      <a class="btn btn-sm btn-secondary" href="{% url 'dashboard' %}">Back to Home</a>
+    </div>
+  </main>
+
+  <!-- embed client-side data -->
+  <script>
+    const DISEASES = [
+      {% for d in ayush_list %}
+        { name: "{{ d.name|escapejs }}", solution: "{{ d.solution|escapejs }}", category: "{{ d.category|default:''|escapejs }}" }{% if not forloop.last %},{% endif %}
+      {% endfor %}
+    ];
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    (function(){
+      const input = document.getElementById('diseaseInput');
+      const searchBtn = document.getElementById('searchBtn');
+      const showAllBtn = document.getElementById('showAllBtn');
+      const tbody = document.getElementById('diseaseTbody');
+      const solCard = document.getElementById('solutionCard');
+      const solTitle = document.getElementById('solTitle');
+      const solCategory = document.getElementById('solCategory');
+      const solBody = document.getElementById('solBody');
+      const closeBtn = document.getElementById('closeSolution');
+
+      function normalize(s){ return String(s||'').trim().toLowerCase(); }
+
+      function findDiseaseByName(text){
+        const q = normalize(text);
+        if(!q) return null;
+        // prefer exact match
+        let found = DISEASES.find(d => normalize(d.name) === q);
+        if(found) return found;
+        // startsWith
+        found = DISEASES.find(d => normalize(d.name).startsWith(q));
+        if(found) return found;
+        // includes
+        found = DISEASES.find(d => normalize(d.name).includes(q));
+        return found || null;
+      }
+
+      function showSolution(obj){
+        solTitle.textContent = obj.name || 'Untitled';
+        solCategory.textContent = obj.category ? 'Category: ' + obj.category : '';
+        solBody.textContent = obj.solution || 'No solution available.';
+        solCard.style.display = 'block';
+        // highlight table row if exists
+        Array.from(tbody.querySelectorAll('tr.disease-row')).forEach(r => {
+          r.classList.toggle('table-active', normalize(r.dataset.name) === normalize(obj.name));
+        });
+        const match = Array.from(tbody.querySelectorAll('tr.disease-row')).find(r => normalize(r.dataset.name) === normalize(obj.name));
+        if(match) match.scrollIntoView({behavior:'smooth', block:'center'});
+      }
+
+      // show when clicking Search or pressing Enter
+      searchBtn.addEventListener('click', function(e){
+        e.preventDefault();
+        const found = findDiseaseByName(input.value);
+        if(!found){ alert('No matching disease found. Choose from the dropdown.'); return; }
+        showSolution(found);
+      });
+      input.addEventListener('keydown', function(e){
+        if(e.key === 'Enter'){ e.preventDefault(); searchBtn.click(); }
+      });
+
+      // auto-show when user chooses an exact value from datalist (input event)
+      input.addEventListener('input', function(){
+        const val = this.value || '';
+        const exact = DISEASES.find(d => normalize(d.name) === normalize(val));
+        if(exact){ showSolution(exact); }
+      });
+
+      // table click
+      tbody.addEventListener('click', function(e){
+        const row = e.target.closest('tr.disease-row');
+        if(!row) return;
+        showSolution({ name: row.dataset.name, solution: row.dataset.solution, category: row.dataset.category });
+      });
+
+      closeBtn?.addEventListener('click', ()=> solCard.style.display='none');
+
+      showAllBtn.addEventListener('click', function(){
+        input.focus(); input.select();
+        Array.from(tbody.querySelectorAll('tr.disease-row.table-active')).forEach(r=>r.classList.remove('table-active'));
+      });
+
+    })();
+  </script>
+</body>
+</html>
